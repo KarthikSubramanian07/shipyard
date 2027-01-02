@@ -1,6 +1,17 @@
-import { desc, eq, gte, inArray, count as sqlCount, sql } from "drizzle-orm";
+import { desc, eq, gte, count as sqlCount, sql } from "drizzle-orm";
 import type { DB } from "@/db";
-import { activities, fics, follows, lists, logs, reactions, users, works } from "@/db/schema";
+import {
+  activities,
+  fics,
+  follows,
+  lists,
+  logs,
+  reactions,
+  users,
+  works,
+  type FlareKey,
+} from "@/db/schema";
+import { getUserFlares } from "./social";
 
 const authorCols = {
   id: users.id,
@@ -35,14 +46,15 @@ export type FeedItem = Awaited<ReturnType<typeof feedQuery>>[number];
 
 /** Chronological feed of the people a user follows (plus their own activity). */
 export async function getFollowingFeed(db: DB, userId: string, limit = 40): Promise<FeedItem[]> {
-  const followees = await db
-    .select({ id: follows.followingId })
-    .from(follows)
-    .where(eq(follows.followerId, userId));
-  const ids = [userId, ...followees.map((f) => f.id)];
-
+  // A subquery, not a list of ids: D1 allows at most 100 bound values per query.
+  // One `in` rather than `user = me or user in (...)`, which reads more rows.
   return feedQuery(db)
-    .where(inArray(activities.userId, ids))
+    .where(
+      sql`${activities.userId} in (
+        select ${follows.followingId} from ${follows} where ${follows.followerId} = ${userId}
+        union all select ${userId}
+      )`,
+    )
     .orderBy(desc(activities.createdAt))
     .limit(limit);
 }
@@ -50,6 +62,29 @@ export async function getFollowingFeed(db: DB, userId: string, limit = 40): Prom
 /** Site-wide recent activity - powers the logged-out home + discovery. */
 export async function getGlobalFeed(db: DB, limit = 40): Promise<FeedItem[]> {
   return feedQuery(db).orderBy(desc(activities.createdAt)).limit(limit);
+}
+
+/** The viewer's own flares on the cards of a feed, by log or reaction id. */
+export async function getFeedFlares(
+  db: DB,
+  userId: string,
+  feed: FeedItem[],
+): Promise<Map<string, FlareKey>> {
+  const [onLogs, onReactions] = await Promise.all([
+    getUserFlares(
+      db,
+      userId,
+      "log",
+      feed.flatMap((item) => item.log?.id ?? []),
+    ),
+    getUserFlares(
+      db,
+      userId,
+      "reaction",
+      feed.flatMap((item) => item.reaction?.id ?? []),
+    ),
+  ]);
+  return new Map([...onLogs, ...onReactions]);
 }
 
 /** Works logged most in the trailing window - "trending this week". */

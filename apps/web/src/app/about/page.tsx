@@ -7,6 +7,7 @@ import { Logo } from "@/components/ui/logo";
 export const metadata: Metadata = {
   title: "What is Shipyard?",
   description: "The first place built for the whole fan - track, create, and connect in one home.",
+  alternates: { canonical: "/about" },
 };
 
 const PILLARS = [

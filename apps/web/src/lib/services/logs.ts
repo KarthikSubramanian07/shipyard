@@ -37,16 +37,25 @@ export async function upsertLog(db: DB, input: LogInput): Promise<string> {
     reaction: input.reaction?.trim() || null,
     reviewBody: input.reviewBody?.trim() || null,
     hasSpoilers: input.hasSpoilers ?? false,
-    loggedOn: input.loggedOn ?? new Date(),
   };
 
   if (existing) {
-    await db.update(logs).set(values).where(eq(logs.id, existing.id));
+    // Drizzle skips undefined, so an edit without a date keeps the original one.
+    await db
+      .update(logs)
+      .set({ ...values, loggedOn: input.loggedOn })
+      .where(eq(logs.id, existing.id));
     return existing.id;
   }
 
   const id = newId();
-  await db.insert(logs).values({ id, userId: input.userId, workId: input.workId, ...values });
+  await db.insert(logs).values({
+    id,
+    userId: input.userId,
+    workId: input.workId,
+    ...values,
+    loggedOn: input.loggedOn ?? new Date(),
+  });
   await recordActivity(db, {
     userId: input.userId,
     kind: values.reviewBody ? "review" : "log",
@@ -113,10 +122,6 @@ export async function getUserLogForWork(
     .from(logs)
     .where(and(eq(logs.userId, userId), eq(logs.workId, workId)))
     .get();
-}
-
-export async function deleteLog(db: DB, userId: string, logId: string): Promise<void> {
-  await db.delete(logs).where(and(eq(logs.id, logId), eq(logs.userId, userId)));
 }
 
 const logWithAuthor = {

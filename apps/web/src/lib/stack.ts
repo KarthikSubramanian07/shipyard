@@ -4,7 +4,7 @@
  * derived (and mirrored to logs.rating for aggregates), surfaced as an S-F tier.
  */
 
-import { STACK_BUCKETS } from "@/db/schema";
+import { STACK_BUCKETS } from "@/db/enums";
 
 export const BUCKETS = STACK_BUCKETS;
 export type Bucket = (typeof BUCKETS)[number];
@@ -50,18 +50,4 @@ export function scoreForInsertion(
 /** Mirror a 0-10 Stack score to the stored int rating (1-10, = stars*2). */
 export function scoreToRating(score: number): number {
   return Math.min(10, Math.max(1, Math.round(score)));
-}
-
-/**
- * Binary-search insertion step. Given the sorted-desc opponent scores and the
- * current [lo, hi) search window plus the latest comparison outcome, return the
- * next window or the final insertion index. Pure, so the client can drive the
- * comparison UI deterministically.
- */
-export function nextComparison(
-  windowLo: number,
-  windowHi: number,
-): { mid: number; done: false } | { index: number; done: true } {
-  if (windowLo >= windowHi) return { index: windowLo, done: true };
-  return { mid: Math.floor((windowLo + windowHi) / 2), done: false };
 }

@@ -3,7 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
 import { createFicAction } from "@/app/actions/fic";
-import { FIC_CANON, FIC_RATINGS, FIC_TYPES } from "@/db/schema";
+import { FIC_CANON, FIC_RATINGS, FIC_TYPES } from "@/db/enums";
 import { Button } from "@/components/ui/button";
 import { ficLength, wordCount } from "@/lib/utils";
 
@@ -75,43 +75,45 @@ export function FicEditor({ workId, workTitle }: { workId: string; workTitle: st
         Details &amp; tags
       </button>
 
-      {showDetails && (
-        <div className="border-border bg-card mt-3 grid gap-4 rounded-xl border p-4 sm:grid-cols-2">
-          <Field label="Type">
-            <select name="type" className={selectCls} defaultValue="alternate-ending">
-              {FIC_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {TYPE_LABEL[t]}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Rating">
-            <select name="rating" className={selectCls} defaultValue="general">
-              {FIC_RATINGS.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Canon">
-            <select name="canon" className={selectCls} defaultValue="canon-divergent">
-              {FIC_CANON.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Pairing (optional)">
-            <input name="pairing" maxLength={80} placeholder="e.g. Kaz/Inej" className={inputCls} />
-          </Field>
-          <Field label="Tone tags (comma-separated)" className="sm:col-span-2">
-            <ToneInput />
-          </Field>
-        </div>
-      )}
+      {/* Hidden, not removed: collapsing must not clear the fields or drop them from the form. */}
+      <div
+        hidden={!showDetails}
+        className="border-border bg-card mt-3 grid gap-4 rounded-xl border p-4 sm:grid-cols-2"
+      >
+        <Field label="Type">
+          <select name="type" className={selectCls} defaultValue="alternate-ending">
+            {FIC_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {TYPE_LABEL[t]}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Rating">
+          <select name="rating" className={selectCls} defaultValue="general">
+            {FIC_RATINGS.map((r) => (
+              <option key={r} value={r}>
+                {r}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Canon">
+          <select name="canon" className={selectCls} defaultValue="canon-divergent">
+            {FIC_CANON.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Pairing (optional)">
+          <input name="pairing" maxLength={80} placeholder="e.g. Kaz/Inej" className={inputCls} />
+        </Field>
+        <Field label="Tone tags (comma-separated)" className="sm:col-span-2">
+          <ToneInput />
+        </Field>
+      </div>
 
       <div className="border-border mt-6 border-t pt-6">
         <textarea

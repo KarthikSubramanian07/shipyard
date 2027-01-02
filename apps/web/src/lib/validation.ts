@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { FIC_CANON, FIC_RATINGS, FIC_TYPES, STACK_BUCKETS, WORK_SOURCES } from "@/db/schema";
+import { FIC_CANON, FIC_RATINGS, FIC_TYPES, STACK_BUCKETS } from "@/db/enums";
 
 export const usernameSchema = z
   .string()
@@ -61,11 +61,6 @@ export const ficSchema = z.object({
 export const chapterSchema = z.object({
   title: z.string().trim().max(160).optional(),
   body: z.string().trim().min(1, "Write something").max(200_000),
-});
-
-export const importWorkSchema = z.object({
-  source: z.enum(WORK_SOURCES),
-  externalId: z.string().min(1),
 });
 
 export type SignupInput = z.infer<typeof signupSchema>;

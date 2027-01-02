@@ -3,7 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getDb } from "@/db";
 import { getCurrentUser } from "@/lib/auth";
-import { getFollowingFeed, getGlobalFeed, getTrendingWorks } from "@/lib/services/feed";
+import {
+  getFeedFlares,
+  getFollowingFeed,
+  getGlobalFeed,
+  getTrendingWorks,
+} from "@/lib/services/feed";
 import { FeedItemCard } from "@/components/feed-item";
 import { SearchBox } from "@/components/search-box";
 import { WorkCard } from "@/components/work-card";
@@ -33,6 +38,7 @@ export default async function HomePage() {
       getFollowingFeed(db, user.id, 40),
       getTrendingWorks(db, 14, 6),
     ]);
+    const flares = await getFeedFlares(db, user.id, feed);
     return (
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 lg:grid-cols-[1fr_300px]">
         <SiteJsonLd />
@@ -52,7 +58,7 @@ export default async function HomePage() {
           ) : (
             <div>
               {feed.map((item) => (
-                <FeedItemCard key={item.activity.id} item={item} authed />
+                <FeedItemCard key={item.activity.id} item={item} authed flares={flares} path="/" />
               ))}
             </div>
           )}
@@ -113,7 +119,7 @@ export default async function HomePage() {
             <SectionHeading icon={Compass} title="Fresh from the yard" />
             <div className="max-w-2xl">
               {recent.map((item) => (
-                <FeedItemCard key={item.activity.id} item={item} authed={false} />
+                <FeedItemCard key={item.activity.id} item={item} authed={false} path="/" />
               ))}
             </div>
           </section>

@@ -22,4 +22,22 @@ export default defineConfig([
       ],
     },
   },
+  {
+    // These files reach the browser; a value import of the schema brings Drizzle along.
+    files: ["src/components/**", "src/lib/stack.ts"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@/db/schema",
+              allowTypeImports: true,
+              message: "Import values from @/db/enums instead.",
+            },
+          ],
+        },
+      ],
+    },
+  },
 ]);

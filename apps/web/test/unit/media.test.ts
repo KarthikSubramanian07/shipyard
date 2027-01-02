@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { scoreResult } from "@/lib/media";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { getMediaDetail, scoreResult } from "@/lib/media";
 import { olCover, mapOlDoc } from "@/lib/media/openlibrary";
 import { mapMultiItem, parseTmdbExternalId, tmdbPoster } from "@/lib/media/tmdb";
 
@@ -75,6 +75,50 @@ describe("open library mapping", () => {
   it("builds cover urls", () => {
     expect(olCover(null)).toBeNull();
     expect(olCover(1, "L")).toBe("https://covers.openlibrary.org/b/id/1-L.jpg");
+  });
+});
+
+describe("getMediaDetail", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function stubFetch(records: Record<string, unknown>) {
+    const fetchMock = vi.fn(async (input: string | URL) => {
+      const record = records[new URL(input).pathname];
+      return record ? Response.json(record) : new Response(null, { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
+
+  it("refuses ids that are not exactly what search returns", async () => {
+    const fetchMock = stubFetch({});
+    for (const id of ["movie:603?a=1", "movie:x/../603", "movie:603:1", "movie:0603", "person:1"]) {
+      await expect(getMediaDetail("tmdb", id, { tmdbBearer: "t" })).rejects.toThrow(/Invalid/);
+    }
+    for (const id of ["../authors/OL1A", "OL1A", "OL1W?x=1", "OL1W/editions"]) {
+      await expect(getMediaDetail("openlibrary", id, { tmdbBearer: "t" })).rejects.toThrow(
+        /Invalid/,
+      );
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("follows a merged Open Library record to the work that replaced it", async () => {
+    stubFetch({
+      "/works/OL1W.json": { type: { key: "/type/redirect" }, location: "/works/OL2W" },
+      "/works/OL2W.json": { title: "Dune" },
+    });
+    await expect(getMediaDetail("openlibrary", "OL1W", { tmdbBearer: "t" })).resolves.toMatchObject(
+      { externalId: "OL2W", title: "Dune" },
+    );
+  });
+
+  it("reports a deleted Open Library record as missing", async () => {
+    stubFetch({ "/works/OL3W.json": { type: { key: "/type/delete" } } });
+    await expect(getMediaDetail("openlibrary", "OL3W", { tmdbBearer: "t" })).rejects.toMatchObject({
+      name: "MediaError",
+      status: 404,
+    });
   });
 });
 

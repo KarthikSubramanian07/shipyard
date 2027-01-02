@@ -52,7 +52,7 @@ cd workers/og
 rustup target add wasm32-unknown-unknown
 cargo install worker-build --version "^0.1"
 # worker 0.5 needs a matching wasm-bindgen CLI:
-cargo install -f wasm-bindgen-cli --version 0.2.126
+cargo install -f wasm-bindgen-cli --version 0.2.105
 npx wrangler@4 deploy
 ```
 
@@ -60,7 +60,7 @@ Point the app at it by setting `NEXT_PUBLIC_OG_URL` (e.g. `https://shipyard-og.<
 
 ## 6. Continuous deployment (optional)
 
-Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as GitHub Actions secrets. On push to `main`, `.github/workflows/deploy.yml` runs remote migrations and deploys both workers. It no-ops when the secrets aren't set.
+Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as GitHub Actions secrets. When CI passes on `main`, `.github/workflows/deploy.yml` builds the app, runs remote migrations and deploys both workers. It no-ops when the secrets aren't set.
 
 ## Free-tier notes
 

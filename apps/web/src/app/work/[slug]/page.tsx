@@ -5,10 +5,12 @@ import { notFound } from "next/navigation";
 import { getDb, getDbAsync } from "@/db";
 import type { WorkType } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
+import { pageMetadata } from "@/lib/metadata";
 import { ogImageUrl } from "@/lib/og";
 import { getFicsForWork } from "@/lib/services/fics";
 import { getReviewsForWork, getUserLogForWork } from "@/lib/services/logs";
 import { getReactionsForWork } from "@/lib/services/reactions";
+import { getUserFlares } from "@/lib/services/social";
 import { getAlsoLiked } from "@/lib/services/feed";
 import { getProgress } from "@/lib/services/progress";
 import { getWorkShelfSlugs } from "@/lib/services/shelves";
@@ -16,6 +18,7 @@ import { getWorkAggregate, getWorkBySlug } from "@/lib/services/works";
 import { FicCard } from "@/components/fic-card";
 import { ReviewCard } from "@/components/review-card";
 import { WorkCard } from "@/components/work-card";
+import { SpoilerText } from "@/components/spoiler-text";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -48,12 +51,13 @@ export async function generateMetadata({
     rating: agg.averageStars != null ? Math.round(agg.averageStars * 2) : null,
     poster: work.posterUrl,
   });
-  return {
+  return pageMetadata({
     title: work.title,
     description:
       work.synopsis?.slice(0, 200) ?? `Reviews and fanfic for ${work.title} on Shipyard.`,
-    openGraph: { title: work.title, images: image ? [image] : undefined },
-  };
+    path: `/work/${work.slug}`,
+    image,
+  });
 }
 
 type Tab = "overview" | "reviews" | "fanfic";
@@ -85,6 +89,23 @@ export default async function WorkPage({
       user ? getWorkShelfSlugs(db, user.id, work.id) : Promise.resolve<string[]>([]),
       user ? getProgress(db, user.id, work.id) : Promise.resolve<number | null>(null),
     ]);
+
+  const [logFlares, reactionFlares] = user
+    ? await Promise.all([
+        getUserFlares(
+          db,
+          user.id,
+          "log",
+          reviews.map((r) => r.log.id),
+        ),
+        getUserFlares(
+          db,
+          user.id,
+          "reaction",
+          reactions.map((r) => r.reaction.id),
+        ),
+      ])
+    : [];
 
   const meta = (work.metadata ?? {}) as {
     genres?: string[];
@@ -216,11 +237,14 @@ export default async function WorkPage({
                             {relativeTime(reaction.createdAt)}
                           </span>
                         </p>
-                        <p className="text-foreground/90 text-sm">{reaction.body}</p>
+                        <p className="text-foreground/90 text-sm">
+                          <SpoilerText text={reaction.body} />
+                        </p>
                         <div className="mt-1">
                           <FlareButton
                             entityType="reaction"
                             entityId={reaction.id}
+                            initialFlare={reactionFlares?.get(reaction.id)}
                             initialCount={reaction.likeCount}
                             authed={!!user}
                             path={path}
@@ -280,6 +304,7 @@ export default async function WorkPage({
                       createdAt: Math.floor(log.createdAt.getTime() / 1000),
                       user: ru,
                     }}
+                    flare={logFlares?.get(log.id)}
                     authed={!!user}
                     path={path}
                     workType={work.type}

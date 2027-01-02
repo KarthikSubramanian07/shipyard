@@ -1,11 +1,4 @@
-import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-
-export function Spinner({ className }: { className?: string }) {
-  return (
-    <Loader2 className={cn("size-4 animate-spin", className)} role="status" aria-label="Loading" />
-  );
-}
 
 export function EmptyState({
   icon: Icon,
@@ -35,18 +28,6 @@ export function EmptyState({
         ) : null}
       </div>
       {action}
-    </div>
-  );
-}
-
-/** A dividing rule with an optional centered label. */
-export function Divider({ label, className }: { label?: string; className?: string }) {
-  if (!label) return <hr className={cn("border-border", className)} />;
-  return (
-    <div className={cn("text-muted-foreground flex items-center gap-3 text-xs", className)}>
-      <span className="bg-border h-px flex-1" />
-      <span className="uppercase tracking-wider">{label}</span>
-      <span className="bg-border h-px flex-1" />
     </div>
   );
 }

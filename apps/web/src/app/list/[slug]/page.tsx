@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDb, getDbAsync } from "@/db";
+import { pageMetadata } from "@/lib/metadata";
 import { ogImageUrl } from "@/lib/og";
 import { getListBySlug, getListItems } from "@/lib/services/lists";
 import { WorkCard } from "@/components/work-card";
@@ -21,11 +22,12 @@ export async function generateMetadata({
     subtitle: `A list by ${row.author.displayName}`,
     meta: `${row.list.itemCount} works`,
   });
-  return {
+  return pageMetadata({
     title: row.list.title,
     description: row.list.description ?? `A list of ${row.list.itemCount} works on Shipyard.`,
-    openGraph: { title: row.list.title, images: image ? [image] : undefined },
-  };
+    path: `/list/${row.list.slug}`,
+    image,
+  });
 }
 
 export default async function ListPage({ params }: { params: Promise<{ slug: string }> }) {

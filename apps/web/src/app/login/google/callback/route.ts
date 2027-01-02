@@ -94,7 +94,7 @@ export async function GET(request: Request) {
 
   clearOAuthCookies(store);
   const token = generateSessionToken();
-  const session = await createSession(db, token, user.id);
-  await setSessionCookie(token, session.expiresAt);
+  await createSession(db, token, user.id);
+  await setSessionCookie(token);
   return NextResponse.redirect(new URL(`/u/${user.username}`, env.NEXT_PUBLIC_APP_URL));
 }
