@@ -24,7 +24,7 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
   },
   {
     title: "Cookies",
-    body: "One first-party cookie, shipyard_session, keeps you signed in. It's HTTP-only, expires after 30 days, and is deleted when you log out. Your light/dark theme choice lives in your browser's local storage. There are no advertising or cross-site cookies.",
+    body: "One first-party cookie, shipyard_session, keeps you signed in. It's HTTP-only, signs you out after 15 to 30 days without a visit (the cookie itself can stay in your browser for up to 400 days), and is deleted when you log out. Your light/dark theme choice lives in your browser's local storage. There are no advertising or cross-site cookies.",
   },
   {
     title: "Sign in with Google",

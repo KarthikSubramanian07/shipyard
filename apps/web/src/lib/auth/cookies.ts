@@ -6,14 +6,22 @@ function isProd(): boolean {
   return process.env.NODE_ENV === "production";
 }
 
-export async function setSessionCookie(token: string, expiresAt: Date): Promise<void> {
+/** 400 days, the longest life browsers allow a cookie. */
+const COOKIE_MAX_AGE_S = 60 * 60 * 24 * 400;
+
+/**
+ * The cookie only carries the token; the session row decides when a login ends.
+ * Pages cannot set cookies, so a shorter cookie could not be renewed along with
+ * the row and would sign out people who visit every day.
+ */
+export async function setSessionCookie(token: string): Promise<void> {
   const store = await cookies();
   store.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: isProd(),
     path: "/",
-    expires: expiresAt,
+    maxAge: COOKIE_MAX_AGE_S,
   });
 }
 

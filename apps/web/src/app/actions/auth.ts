@@ -46,8 +46,8 @@ export async function signup(_prev: AuthState, formData: FormData): Promise<Auth
   const user = await createUser(db, { username, email, passwordHash, displayName });
 
   const token = generateSessionToken();
-  const session = await createSession(db, token, user.id);
-  await setSessionCookie(token, session.expiresAt);
+  await createSession(db, token, user.id);
+  await setSessionCookie(token);
   redirect(`/u/${user.username}`);
 }
 
@@ -69,8 +69,8 @@ export async function login(_prev: AuthState, formData: FormData): Promise<AuthS
   }
 
   const token = generateSessionToken();
-  const session = await createSession(db, token, user.id);
-  await setSessionCookie(token, session.expiresAt);
+  await createSession(db, token, user.id);
+  await setSessionCookie(token);
   redirect(safeNextPath(formData.get("next"), `/u/${user.username}`));
 }
 
