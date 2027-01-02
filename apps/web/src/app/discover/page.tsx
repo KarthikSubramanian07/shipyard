@@ -1,7 +1,8 @@
 import { Compass, TrendingUp } from "lucide-react";
 import type { Metadata } from "next";
 import { getDb } from "@/db";
-import { getGlobalFeed, getTrendingWorks } from "@/lib/services/feed";
+import { getCurrentUser } from "@/lib/auth";
+import { getFeedFlares, getGlobalFeed, getTrendingWorks } from "@/lib/services/feed";
 import { FeedItemCard } from "@/components/feed-item";
 import { WorkCard } from "@/components/work-card";
 import { EmptyState } from "@/components/ui/misc";
@@ -16,10 +17,12 @@ export const dynamic = "force-dynamic";
 
 export default async function DiscoverPage() {
   const db = getDb();
-  const [trending, recent] = await Promise.all([
+  const [user, trending, recent] = await Promise.all([
+    getCurrentUser(),
     getTrendingWorks(db, 30, 18),
     getGlobalFeed(db, 30),
   ]);
+  const flares = user ? await getFeedFlares(db, user.id, recent) : undefined;
 
   return (
     <div className="mx-auto max-w-6xl space-y-12 px-4 py-8">
@@ -53,7 +56,13 @@ export default async function DiscoverPage() {
           </h2>
           <div className="max-w-2xl">
             {recent.map((item) => (
-              <FeedItemCard key={item.activity.id} item={item} authed={false} />
+              <FeedItemCard
+                key={item.activity.id}
+                item={item}
+                authed={!!user}
+                flares={flares}
+                path="/discover"
+              />
             ))}
           </div>
         </section>

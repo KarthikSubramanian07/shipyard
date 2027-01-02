@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { FlareKey } from "@/db/schema";
 import type { FeedItem as FeedRow } from "@/lib/services/feed";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -48,7 +49,19 @@ function LogText({ log, work }: { log: NonNullable<FeedRow["log"]>; work: FeedRo
   );
 }
 
-export function FeedItemCard({ item, authed }: { item: FeedRow; authed: boolean }) {
+export function FeedItemCard({
+  item,
+  authed,
+  flares,
+  path,
+}: {
+  item: FeedRow;
+  authed: boolean;
+  /** The viewer's own flares, by log or reaction id. */
+  flares?: Map<string, FlareKey>;
+  /** The page showing the card, refreshed when a flare changes. */
+  path: string;
+}) {
   const { activity, author, work, log, reaction, fic, list } = item;
 
   return (
@@ -94,8 +107,10 @@ export function FeedItemCard({ item, authed }: { item: FeedRow; authed: boolean 
               <FlareButton
                 entityType="log"
                 entityId={log.id}
+                initialFlare={flares?.get(log.id)}
                 initialCount={log.likeCount}
                 authed={authed}
+                path={path}
               />
             </div>
           </div>
@@ -109,8 +124,10 @@ export function FeedItemCard({ item, authed }: { item: FeedRow; authed: boolean 
             <FlareButton
               entityType="reaction"
               entityId={reaction.id}
+              initialFlare={flares?.get(reaction.id)}
               initialCount={reaction.likeCount}
               authed={authed}
+              path={path}
             />
           </div>
         ) : null}

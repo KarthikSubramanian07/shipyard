@@ -6,8 +6,16 @@ import * as schema from "@/db/schema";
 import { shelves } from "@/db/schema";
 import { newId } from "@/lib/id";
 import type { MediaDetail } from "@/lib/media/types";
-import { getFollowingFeed } from "@/lib/services/feed";
-import { addChapter, createFic, getFicsForWork, toggleKudos } from "@/lib/services/fics";
+import { getFeedFlares, getFollowingFeed } from "@/lib/services/feed";
+import {
+  addChapter,
+  createFic,
+  getFicsForWork,
+  isSubscribed,
+  toggleKudos,
+  toggleSubscription,
+} from "@/lib/services/fics";
+import { createReaction } from "@/lib/services/reactions";
 import { createList } from "@/lib/services/lists";
 import { getReviewsForWork, getUserLogForWork, upsertLog } from "@/lib/services/logs";
 import { searchLists, searchUsers, searchWorks } from "@/lib/services/search";
@@ -166,6 +174,24 @@ describe("social graph & feed", () => {
     expect(await countOf()).toBe(0);
   });
 
+  it("finds the viewer's own flares on a feed", async () => {
+    const work = await upsertWork(db, detail());
+    const viewer = await makeUser();
+    const other = await makeUser();
+    const logId = await upsertLog(db, { userId: viewer.id, workId: work.id, rating: 7 });
+    const reactionId = await createReaction(db, viewer.id, work.id, "Wow");
+    await createReaction(db, viewer.id, work.id, "No flare on this one");
+    await setFlare(db, viewer.id, "log", logId, "peak");
+    await setFlare(db, viewer.id, "reaction", reactionId, "sob");
+    await setFlare(db, other.id, "log", logId, "lol");
+
+    const flares = await getFeedFlares(db, viewer.id, await getFollowingFeed(db, viewer.id));
+    expect([...flares]).toEqual([
+      [logId, "peak"],
+      [reactionId, "sob"],
+    ]);
+  });
+
   it("adds comments and bumps the count", async () => {
     const work = await upsertWork(db, detail());
     const author = await makeUser();
@@ -244,6 +270,24 @@ describe("fics", () => {
     const fic = await db.select().from(schema.fics).where(eq(schema.fics.id, id)).get();
     expect(fic!.kudosCount).toBe(1);
     expect(fic!.chapterCount).toBe(1);
+  });
+
+  it("remembers who subscribed", async () => {
+    const work = await upsertWork(db, detail());
+    const author = await makeUser();
+    const reader = await makeUser();
+    const { id } = await createFic(db, author.id, work.id, {
+      title: "Serial",
+      type: "continuation",
+      rating: "general",
+      canon: "canon",
+      tone: [],
+      body: "chapter one text",
+    });
+    expect(await isSubscribed(db, reader.id, id)).toBe(false);
+    await toggleSubscription(db, reader.id, id);
+    expect(await isSubscribed(db, reader.id, id)).toBe(true);
+    expect(await isSubscribed(db, author.id, id)).toBe(false);
   });
 
   it("only lets the author add chapters (IDOR guard)", async () => {

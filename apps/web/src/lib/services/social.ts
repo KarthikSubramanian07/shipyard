@@ -1,4 +1,4 @@
-import { and, count, eq, sql } from "drizzle-orm";
+import { and, count, eq, inArray, sql } from "drizzle-orm";
 import type { DB } from "@/db";
 import {
   comments,
@@ -108,6 +108,23 @@ export async function getFlare(
     .where(flareWhere(userId, entityType, entityId))
     .get();
   return row?.flare ?? null;
+}
+
+/** A user's flares on one page of entities, by entity id. Keep `ids` under D1's 100-value cap. */
+export async function getUserFlares(
+  db: DB,
+  userId: string,
+  entityType: EntityType,
+  ids: string[],
+): Promise<Map<string, FlareKey>> {
+  if (ids.length === 0) return new Map();
+  const rows = await db
+    .select({ id: likes.entityId, flare: likes.flare })
+    .from(likes)
+    .where(
+      and(eq(likes.userId, userId), eq(likes.entityType, entityType), inArray(likes.entityId, ids)),
+    );
+  return new Map(rows.map((r) => [r.id, r.flare]));
 }
 
 /** Per-flare tallies for an entity, e.g. { peak: 12, sob: 3 }. */

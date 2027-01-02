@@ -20,7 +20,13 @@ function logItem(log: Partial<NonNullable<FeedItem["log"]>>): FeedItem {
 
 describe("FeedItemCard spoilers", () => {
   it("covers inline spoilers instead of printing the markers", () => {
-    render(<FeedItemCard item={logItem({ reviewBody: "Great. >!Logan dies!<" })} authed={false} />);
+    render(
+      <FeedItemCard
+        item={logItem({ reviewBody: "Great. >!Logan dies!<" })}
+        authed={false}
+        path="/"
+      />,
+    );
     expect(screen.getByText("Great.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Spoiler/ })).toHaveTextContent("Logan dies");
     expect(screen.queryByText(/>!/)).toBeNull();
@@ -31,6 +37,7 @@ describe("FeedItemCard spoilers", () => {
       <FeedItemCard
         item={logItem({ reaction: "RIP Logan", reviewBody: "He dies.", hasSpoilers: true })}
         authed={false}
+        path="/"
       />,
     );
     const details = screen.getByText(/contains spoilers/).closest("details");
@@ -41,9 +48,27 @@ describe("FeedItemCard spoilers", () => {
 
   it("says how far a review goes when it is gated by season", () => {
     render(
-      <FeedItemCard item={logItem({ reviewBody: "What a wedding", spoilerUpTo: 3 })} authed />,
+      <FeedItemCard
+        item={logItem({ reviewBody: "What a wedding", spoilerUpTo: 3 })}
+        authed
+        path="/"
+      />,
     );
     const details = screen.getByText(/discusses up to Season 3/).closest("details");
     expect(details).toContainElement(screen.getByText("What a wedding"));
+  });
+});
+
+describe("FeedItemCard flares", () => {
+  it("shows the flare the viewer already threw", () => {
+    render(
+      <FeedItemCard
+        item={logItem({ likeCount: 4 })}
+        authed
+        flares={new Map([["l1", "peak"]])}
+        path="/"
+      />,
+    );
+    expect(screen.getByRole("button", { name: "🔥 4" })).toBeInTheDocument();
   });
 });

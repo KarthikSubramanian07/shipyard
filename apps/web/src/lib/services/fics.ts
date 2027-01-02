@@ -208,6 +208,15 @@ export async function hasKudos(db: DB, userId: string, ficId: string): Promise<b
   return !!row;
 }
 
+export async function isSubscribed(db: DB, userId: string, ficId: string): Promise<boolean> {
+  const row = await db
+    .select({ u: ficSubscriptions.userId })
+    .from(ficSubscriptions)
+    .where(and(eq(ficSubscriptions.userId, userId), eq(ficSubscriptions.ficId, ficId)))
+    .get();
+  return !!row;
+}
+
 export async function toggleSubscription(db: DB, userId: string, ficId: string): Promise<boolean> {
   const existing = await db
     .select({ u: ficSubscriptions.userId })

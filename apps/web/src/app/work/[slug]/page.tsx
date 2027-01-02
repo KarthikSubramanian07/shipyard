@@ -9,6 +9,7 @@ import { ogImageUrl } from "@/lib/og";
 import { getFicsForWork } from "@/lib/services/fics";
 import { getReviewsForWork, getUserLogForWork } from "@/lib/services/logs";
 import { getReactionsForWork } from "@/lib/services/reactions";
+import { getUserFlares } from "@/lib/services/social";
 import { getAlsoLiked } from "@/lib/services/feed";
 import { getProgress } from "@/lib/services/progress";
 import { getWorkShelfSlugs } from "@/lib/services/shelves";
@@ -86,6 +87,23 @@ export default async function WorkPage({
       user ? getWorkShelfSlugs(db, user.id, work.id) : Promise.resolve<string[]>([]),
       user ? getProgress(db, user.id, work.id) : Promise.resolve<number | null>(null),
     ]);
+
+  const [logFlares, reactionFlares] = user
+    ? await Promise.all([
+        getUserFlares(
+          db,
+          user.id,
+          "log",
+          reviews.map((r) => r.log.id),
+        ),
+        getUserFlares(
+          db,
+          user.id,
+          "reaction",
+          reactions.map((r) => r.reaction.id),
+        ),
+      ])
+    : [];
 
   const meta = (work.metadata ?? {}) as {
     genres?: string[];
@@ -224,6 +242,7 @@ export default async function WorkPage({
                           <FlareButton
                             entityType="reaction"
                             entityId={reaction.id}
+                            initialFlare={reactionFlares?.get(reaction.id)}
                             initialCount={reaction.likeCount}
                             authed={!!user}
                             path={path}
@@ -283,6 +302,7 @@ export default async function WorkPage({
                       createdAt: Math.floor(log.createdAt.getTime() / 1000),
                       user: ru,
                     }}
+                    flare={logFlares?.get(log.id)}
                     authed={!!user}
                     path={path}
                     workType={work.type}
