@@ -1,14 +1,19 @@
 import { sha256 } from "@oslojs/crypto/sha2";
 import { encodeBase32LowerCaseNoPadding, encodeHexLowerCase } from "@oslojs/encoding";
-import { eq } from "drizzle-orm";
+import { eq, getTableColumns } from "drizzle-orm";
 import type { DB } from "@/db";
 import { sessions, users, type User } from "@/db/schema";
 
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 30; // 30 days
 const RENEW_THRESHOLD_MS = SESSION_TTL_MS / 2;
 
+/** The signed-in user as the app sees them. The password hash stays in the login path. */
+export type SessionUser = Omit<User, "passwordHash">;
+
+const { passwordHash: _passwordHash, ...sessionUserColumns } = getTableColumns(users);
+
 export type SessionValidationResult =
-  { session: { id: string; expiresAt: Date }; user: User } | { session: null; user: null };
+  { session: { id: string; expiresAt: Date }; user: SessionUser } | { session: null; user: null };
 
 /** 20 random bytes, base32 - this raw token goes in the cookie, never the DB. */
 export function generateSessionToken(): string {
@@ -39,7 +44,7 @@ export async function validateSessionToken(
 ): Promise<SessionValidationResult> {
   const id = sessionIdFromToken(token);
   const row = await db
-    .select({ session: sessions, user: users })
+    .select({ session: sessions, user: sessionUserColumns })
     .from(sessions)
     .innerJoin(users, eq(sessions.userId, users.id))
     .where(eq(sessions.id, id))

@@ -59,7 +59,14 @@ export async function SiteHeader() {
                   )}
                 </Link>
               </Button>
-              <UserMenu user={user} />
+              {/* Client component: every field passed here ends up in the page HTML. */}
+              <UserMenu
+                user={{
+                  username: user.username,
+                  displayName: user.displayName,
+                  avatarKey: user.avatarKey,
+                }}
+              />
             </>
           ) : (
             <>
