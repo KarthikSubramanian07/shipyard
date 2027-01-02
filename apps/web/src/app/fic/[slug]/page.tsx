@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDb, getDbAsync } from "@/db";
 import { getCurrentUser } from "@/lib/auth";
+import { pageMetadata } from "@/lib/metadata";
 import { ogImageUrl } from "@/lib/og";
 import {
   getFicBySlug,
@@ -44,11 +45,12 @@ export async function generateMetadata({
     subtitle: `Fanfic for ${row.work.title}`,
     meta: `by ${row.author.displayName}`,
   });
-  return {
+  return pageMetadata({
     title: row.fic.title,
     description: row.fic.summary ?? `A fanfic for ${row.work.title} on Shipyard.`,
-    openGraph: { title: row.fic.title, images: image ? [image] : undefined },
-  };
+    path: `/fic/${row.fic.slug}`,
+    image,
+  });
 }
 
 export default async function FicPage({ params }: { params: Promise<{ slug: string }> }) {

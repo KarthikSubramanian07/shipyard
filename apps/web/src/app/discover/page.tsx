@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/misc";
 export const metadata: Metadata = {
   title: "Discover",
   description: "What fans are watching, reading, and rewriting on Shipyard right now.",
+  alternates: { canonical: "/discover" },
 };
 
 // Reads live data from D1 per request - never prerender at build.

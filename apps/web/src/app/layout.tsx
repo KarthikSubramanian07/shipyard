@@ -31,15 +31,11 @@ export const metadata: Metadata = {
   },
   description: DESCRIPTION,
   applicationName: SITE.name,
-  alternates: {
-    canonical: "/",
-  },
   openGraph: {
     title: SITE.title,
     description: DESCRIPTION,
     siteName: SITE.name,
     type: "website",
-    url: APP_URL,
     locale: "en_US",
     images: [{ url: SITE.ogImage, width: 1200, height: 630, alt: SITE.tagline }],
   },

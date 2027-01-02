@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDb, getDbAsync } from "@/db";
 import { getCurrentUser } from "@/lib/auth";
+import { pageMetadata } from "@/lib/metadata";
 import { ratingToStars } from "@/lib/rating";
 import { getUserFics } from "@/lib/services/fics";
 import { getUserLists } from "@/lib/services/lists";
@@ -26,10 +27,11 @@ export async function generateMetadata({
   const { username } = await params;
   const user = await getUserByUsername(await getDbAsync(), username);
   if (!user) return { title: "Not found" };
-  return {
+  return pageMetadata({
     title: `${user.displayName} (@${user.username})`,
     description: user.bio ?? `${user.displayName}'s films, books, and fanfic on Shipyard.`,
-  };
+    path: `/u/${user.username}`,
+  });
 }
 
 export default async function ProfilePage({ params }: { params: Promise<{ username: string }> }) {

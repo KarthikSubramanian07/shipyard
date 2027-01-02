@@ -18,7 +18,7 @@ export async function generateMetadata({
   searchParams: Promise<{ q?: string }>;
 }): Promise<Metadata> {
   const { q } = await searchParams;
-  return { title: q ? `“${q}”` : "Search" };
+  return { title: q ? `“${q}”` : "Search", alternates: { canonical: "/search" } };
 }
 
 export default async function SearchPage({

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getDb, getDbAsync } from "@/db";
 import type { WorkType } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
+import { pageMetadata } from "@/lib/metadata";
 import { ogImageUrl } from "@/lib/og";
 import { getFicsForWork } from "@/lib/services/fics";
 import { getReviewsForWork, getUserLogForWork } from "@/lib/services/logs";
@@ -50,12 +51,13 @@ export async function generateMetadata({
     rating: agg.averageStars != null ? Math.round(agg.averageStars * 2) : null,
     poster: work.posterUrl,
   });
-  return {
+  return pageMetadata({
     title: work.title,
     description:
       work.synopsis?.slice(0, 200) ?? `Reviews and fanfic for ${work.title} on Shipyard.`,
-    openGraph: { title: work.title, images: image ? [image] : undefined },
-  };
+    path: `/work/${work.slug}`,
+    image,
+  });
 }
 
 type Tab = "overview" | "reviews" | "fanfic";
