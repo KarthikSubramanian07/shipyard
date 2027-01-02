@@ -5,6 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Poster } from "@/components/ui/poster";
 import { Stars } from "@/components/ui/star-rating";
 import { FlareButton } from "@/components/interactions/flare-button";
+import { SpoilerText } from "@/components/spoiler-text";
+import { formatProgress } from "@/lib/progress";
 import { ratingToStars } from "@/lib/rating";
 import { relativeTime } from "@/lib/utils";
 
@@ -15,6 +17,36 @@ const VERB: Record<string, string> = {
   fic: "published a fic for",
   list: "made a list",
 };
+
+/** The one-liner and review of a log, folded away when its author marked it as a spoiler. */
+function LogText({ log, work }: { log: NonNullable<FeedRow["log"]>; work: FeedRow["work"] }) {
+  if (!log.reaction && !log.reviewBody) return null;
+  const text = (
+    <>
+      {log.reaction ? (
+        <p className="text-foreground/90 text-sm">
+          <SpoilerText text={log.reaction} />
+        </p>
+      ) : null}
+      {log.reviewBody ? (
+        <p className="text-muted-foreground line-clamp-3 text-sm">
+          <SpoilerText text={log.reviewBody} />
+        </p>
+      ) : null}
+    </>
+  );
+  if (!log.hasSpoilers && log.spoilerUpTo == null) return text;
+
+  const reach = work && log.spoilerUpTo != null ? formatProgress(work.type, log.spoilerUpTo) : "";
+  return (
+    <details className="border-flare/50 bg-flare-soft/30 rounded-lg border border-dashed p-3">
+      <summary className="text-flare cursor-pointer text-sm font-medium">
+        {reach ? `Hidden: discusses up to ${reach}` : "Hidden: contains spoilers"}. Reveal anyway
+      </summary>
+      <div className="mt-2 space-y-1.5">{text}</div>
+    </details>
+  );
+}
 
 export function FeedItemCard({ item, authed }: { item: FeedRow; authed: boolean }) {
   const { activity, author, work, log, reaction, fic, list } = item;
@@ -58,10 +90,7 @@ export function FeedItemCard({ item, authed }: { item: FeedRow; authed: boolean 
             ) : null}
             <div className="space-y-1.5">
               {log.rating != null ? <Stars stars={ratingToStars(log.rating)} size={14} /> : null}
-              {log.reaction ? <p className="text-foreground/90 text-sm">{log.reaction}</p> : null}
-              {log.reviewBody ? (
-                <p className="text-muted-foreground line-clamp-3 text-sm">{log.reviewBody}</p>
-              ) : null}
+              <LogText log={log} work={work} />
               <FlareButton
                 entityType="log"
                 entityId={log.id}
@@ -74,7 +103,9 @@ export function FeedItemCard({ item, authed }: { item: FeedRow; authed: boolean 
 
         {activity.kind === "reaction" && reaction ? (
           <div className="space-y-1.5">
-            <p className="text-foreground/90 text-sm">{reaction.body}</p>
+            <p className="text-foreground/90 text-sm">
+              <SpoilerText text={reaction.body} />
+            </p>
             <FlareButton
               entityType="reaction"
               entityId={reaction.id}

@@ -16,6 +16,7 @@ import { getWorkAggregate, getWorkBySlug } from "@/lib/services/works";
 import { FicCard } from "@/components/fic-card";
 import { ReviewCard } from "@/components/review-card";
 import { WorkCard } from "@/components/work-card";
+import { SpoilerText } from "@/components/spoiler-text";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -216,7 +217,9 @@ export default async function WorkPage({
                             {relativeTime(reaction.createdAt)}
                           </span>
                         </p>
-                        <p className="text-foreground/90 text-sm">{reaction.body}</p>
+                        <p className="text-foreground/90 text-sm">
+                          <SpoilerText text={reaction.body} />
+                        </p>
                         <div className="mt-1">
                           <FlareButton
                             entityType="reaction"
