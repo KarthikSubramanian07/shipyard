@@ -62,11 +62,9 @@ export function mapMultiItem(item: TmdbMultiItem): MediaSearchResult | null {
 
 /** Split our composite externalId ("movie:603") back into kind + numeric id. */
 export function parseTmdbExternalId(externalId: string): { kind: "movie" | "tv"; id: string } {
-  const [kind, id] = externalId.split(":");
-  if ((kind !== "movie" && kind !== "tv") || !id) {
-    throw new MediaError(`Invalid TMDB external id: ${externalId}`, 400);
-  }
-  return { kind, id };
+  const match = /^(movie|tv):([1-9]\d*)$/.exec(externalId);
+  if (!match) throw new MediaError(`Invalid TMDB external id: ${externalId}`, 400);
+  return { kind: match[1] as "movie" | "tv", id: match[2]! };
 }
 
 async function tmdbFetch<T>(

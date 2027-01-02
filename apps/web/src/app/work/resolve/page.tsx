@@ -1,8 +1,8 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { WORK_SOURCES, type WorkSource } from "@/db/schema";
-import { getMediaDetail } from "@/lib/media";
+import { getMediaDetail, MediaError } from "@/lib/media";
 import { rateLimit } from "@/lib/rate-limit";
 import { clientIp } from "@/lib/request";
 import { upsertWork } from "@/lib/services/works";
@@ -23,7 +23,12 @@ export default async function ResolveWorkPage({
   if (!limited.ok) redirect("/");
 
   const { env } = getCloudflareContext();
-  const detail = await getMediaDetail(source as WorkSource, id!, { tmdbBearer: env.TMDB_BEARER });
+  const detail = await getMediaDetail(source as WorkSource, id, {
+    tmdbBearer: env.TMDB_BEARER,
+  }).catch((err: unknown) => {
+    if (err instanceof MediaError && (err.status === 400 || err.status === 404)) notFound();
+    throw err;
+  });
   const work = await upsertWork(db, detail);
   redirect(`/work/${work.slug}`);
 }

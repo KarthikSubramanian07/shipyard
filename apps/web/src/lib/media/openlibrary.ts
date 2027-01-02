@@ -58,8 +58,12 @@ export async function olSearch(query: string): Promise<MediaSearchResult[]> {
   return (data.docs ?? []).map(mapOlDoc);
 }
 
+const WORK_ID = /^OL\d+W$/;
+
 interface OlWork {
-  title: string;
+  title?: string;
+  /** Set on a merged record, which has no title: the work that replaced it. */
+  location?: string;
   description?: string | { value: string };
   covers?: number[];
   subjects?: string[];
@@ -70,13 +74,24 @@ function descriptionText(d: OlWork["description"]): string | null {
   return typeof d === "string" ? d : d.value;
 }
 
+async function fetchWork(id: string): Promise<OlWork> {
+  if (!WORK_ID.test(id)) throw new MediaError(`Invalid Open Library work id: ${id}`, 400);
+  return olFetch<OlWork>(`/works/${id}.json`);
+}
+
 export async function olGetDetail(externalId: string): Promise<MediaDetail> {
-  const data = await olFetch<OlWork>(`/works/${externalId}.json`);
+  let id = externalId;
+  let data = await fetchWork(id);
+  if (data.location) {
+    id = data.location.replace(/^\/works\//, "");
+    data = await fetchWork(id);
+  }
+  if (!data.title) throw new MediaError(`Open Library work has no title: ${id}`, 404);
   // Fetch author + year via the search endpoint keyed by title is unreliable; the
   // work document alone gives us enough for a solid detail page.
   return {
     source: "openlibrary",
-    externalId,
+    externalId: id,
     type: "book",
     title: data.title,
     year: null,
