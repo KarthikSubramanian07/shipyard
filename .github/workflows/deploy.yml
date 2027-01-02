@@ -1,19 +1,32 @@
 name: Deploy
 
-# Deploys to Cloudflare on push to main. Requires repository secrets:
+# Deploys to Cloudflare when CI passes on main. Requires repository secrets:
 #   CLOUDFLARE_API_TOKEN   - token with Workers Scripts + D1 + R2 edit
 #   CLOUDFLARE_ACCOUNT_ID  - your account id
 # And a wrangler.jsonc with real D1/R2 ids (see docs/DEPLOY.md).
 # Runs are skipped automatically when CLOUDFLARE_API_TOKEN isn't set.
 
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
+
+# Never cut a deploy short halfway through a migration.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
 
 jobs:
   deploy-web:
     name: Deploy web (Workers via OpenNext)
+    # The branch filter also matches a fork's pull request from its own "main",
+    # so require a push: only that is code already merged here.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     environment: production
     defaults:
@@ -24,6 +37,8 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Guard - require Cloudflare token
         id: guard
@@ -47,14 +62,18 @@ jobs:
         working-directory: .
 
       - if: steps.guard.outputs.skip != 'true'
+        name: Build
+        run: npx opennextjs-cloudflare build
+
+      # After the build, so a broken build cannot leave the live site running
+      # old code on a changed database.
+      - if: steps.guard.outputs.skip != 'true'
         name: Apply D1 migrations (remote)
         run: pnpm db:migrate:remote
 
-      # `pnpm deploy` is pnpm's built-in workspace deploy command, not the
-      # package's "deploy" script, so call the script explicitly.
       - if: steps.guard.outputs.skip != 'true'
-        name: Build & deploy
-        run: pnpm run deploy
+        name: Deploy
+        run: npx opennextjs-cloudflare deploy
 
       # The public front door: a Pages project that forwards to the Worker
       # above over a service binding (https://artshipyard.pages.dev).
@@ -65,6 +84,10 @@ jobs:
 
   deploy-og:
     name: Deploy OG worker (Rust)
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     environment: production
     defaults:
@@ -75,6 +98,8 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Guard - require Cloudflare token
         id: guard
