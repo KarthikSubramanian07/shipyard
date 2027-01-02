@@ -110,6 +110,25 @@ describe("social graph & feed", () => {
     expect(feed.some((f) => f.author.id === author.id && f.activity.kind === "log")).toBe(true);
   });
 
+  it("loads the feed of someone who follows more people than D1 allows bound values", async () => {
+    const follower = await makeUser();
+    const authors = await Promise.all(Array.from({ length: 120 }, () => makeUser()));
+    await db.batch(
+      authors.map((a) =>
+        db.insert(schema.follows).values({ followerId: follower.id, followingId: a.id }),
+      ) as [never],
+    );
+    const stranger = await makeUser();
+    const work = await upsertWork(db, detail());
+    const last = authors.at(-1)!;
+    for (const u of [follower, last, stranger]) {
+      await upsertLog(db, { userId: u.id, workId: work.id, rating: 8 });
+    }
+
+    const feed = await getFollowingFeed(db, follower.id);
+    expect(feed.map((f) => f.author.id).sort()).toEqual([follower.id, last.id].sort());
+  });
+
   it("sets, changes, and clears flares while keeping the counter in sync", async () => {
     const work = await upsertWork(db, detail());
     const author = await makeUser();
