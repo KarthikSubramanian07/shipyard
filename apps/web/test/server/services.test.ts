@@ -8,8 +8,9 @@ import { newId } from "@/lib/id";
 import type { MediaDetail } from "@/lib/media/types";
 import { getFollowingFeed } from "@/lib/services/feed";
 import { addChapter, createFic, getFicsForWork, toggleKudos } from "@/lib/services/fics";
+import { createList } from "@/lib/services/lists";
 import { getReviewsForWork, upsertLog } from "@/lib/services/logs";
-import { searchWorks } from "@/lib/services/search";
+import { searchLists, searchUsers, searchWorks } from "@/lib/services/search";
 import { addComment, follow, getFlare, setFlare } from "@/lib/services/social";
 import { createUser, getProfileStats } from "@/lib/services/users";
 import { getWorkAggregate, getWorkBySlug, upsertWork } from "@/lib/services/works";
@@ -273,5 +274,25 @@ describe("full-text search (FTS5)", () => {
     const hits = await searchWorks(db, unique);
     expect(hits.length).toBeGreaterThanOrEqual(1);
     expect(hits[0]!.title).toContain(unique);
+  });
+});
+
+describe("people and list search", () => {
+  it("accepts queries longer than D1's 50-byte LIKE limit", async () => {
+    const user = await makeUser();
+    await createList(db, user.id, { title: "Comfort watches" });
+    for (const query of ["a".repeat(60), "\u6620\u753b".repeat(10)]) {
+      expect(await searchUsers(db, query)).toEqual([]);
+      expect(await searchLists(db, query)).toEqual([]);
+    }
+  });
+
+  it("matches any part of a name in any case, and takes % and _ literally", async () => {
+    const user = await makeUser("zq_fan");
+    const { id } = await createList(db, user.id, { title: "100% Zq Comfort" });
+    expect((await searchUsers(db, "Q_FA")).map((u) => u.id)).toEqual([user.id]);
+    expect(await searchUsers(db, "z%fan")).toEqual([]);
+    expect(await searchUsers(db, "z__fan")).toEqual([]);
+    expect((await searchLists(db, "0% zQ")).map((l) => l.id)).toEqual([id]);
   });
 });

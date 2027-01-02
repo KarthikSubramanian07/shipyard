@@ -1,4 +1,4 @@
-import { or, sql } from "drizzle-orm";
+import { or, sql, type AnyColumn } from "drizzle-orm";
 import type { DB } from "@/db";
 import { lists, users } from "@/db/schema";
 
@@ -20,11 +20,6 @@ export interface SearchFicRow {
 
 const FTS_MAX_INPUT = 100;
 const FTS_MAX_TOKENS = 10;
-
-/** Escape `%` and `_` so user input cannot broaden SQLite LIKE patterns. */
-export function escapeLike(input: string): string {
-  return input.replace(/([%_\\])/g, "\\$1");
-}
 
 /**
  * Turn free text into a safe FTS5 MATCH expression: each token quoted (so
@@ -64,8 +59,15 @@ export async function searchFics(db: DB, query: string, limit = 10): Promise<Sea
   `);
 }
 
+/**
+ * Case-insensitive "contains". Not LIKE: D1 rejects LIKE patterns over 50 bytes,
+ * which a long title or a short phrase in Japanese already exceeds.
+ */
+function contains(column: AnyColumn, query: string) {
+  return sql`instr(lower(${column}), ${query.toLowerCase()}) > 0`;
+}
+
 export async function searchUsers(db: DB, query: string, limit = 6) {
-  const q = `%${escapeLike(query.toLowerCase())}%`;
   return db
     .select({
       id: users.id,
@@ -74,30 +76,14 @@ export async function searchUsers(db: DB, query: string, limit = 6) {
       avatarKey: users.avatarKey,
     })
     .from(users)
-    .where(
-      or(
-        sql`lower(${users.username}) LIKE ${q} ESCAPE '\\'`,
-        sql`lower(${users.displayName}) LIKE ${q} ESCAPE '\\'`,
-      ),
-    )
+    .where(or(contains(users.username, query), contains(users.displayName, query)))
     .limit(limit);
 }
 
 export async function searchLists(db: DB, query: string, limit = 6) {
-  const q = `%${escapeLike(query.toLowerCase())}%`;
   return db
     .select({ id: lists.id, slug: lists.slug, title: lists.title, itemCount: lists.itemCount })
     .from(lists)
-    .where(sql`lower(${lists.title}) LIKE ${q} ESCAPE '\\'`)
+    .where(contains(lists.title, query))
     .limit(limit);
-}
-
-export async function searchAll(db: DB, query: string) {
-  const [works, fics, people, listResults] = await Promise.all([
-    searchWorks(db, query, 12),
-    searchFics(db, query, 8),
-    searchUsers(db, query, 6),
-    searchLists(db, query, 6),
-  ]);
-  return { works, fics, users: people, lists: listResults };
 }
