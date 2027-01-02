@@ -26,10 +26,6 @@ export async function ensureDefaultShelves(db: DB, userId: string): Promise<void
     .onConflictDoNothing();
 }
 
-export async function getUserShelves(db: DB, userId: string) {
-  return db.select().from(shelves).where(eq(shelves.userId, userId)).orderBy(shelves.position);
-}
-
 export async function addToShelf(
   db: DB,
   userId: string,

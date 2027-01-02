@@ -7,14 +7,6 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
-import { markAllRead } from "@/lib/services/notifications";
-
-export async function markNotificationsRead(): Promise<void> {
-  const user = await getCurrentUser();
-  if (!user) return;
-  await markAllRead(getDb(), user.id);
-  revalidatePath("/notifications");
-}
 
 const profileSchema = z.object({
   displayName: z.string().trim().min(1, "Name can't be empty").max(50),

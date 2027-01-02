@@ -44,11 +44,6 @@ export function relativeTime(date: Date | number, now: Date | number = Date.now(
   return "just now";
 }
 
-export function formatDate(date: Date | number): string {
-  const d = typeof date === "number" ? new Date(date) : date;
-  return d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
-}
-
 /** Count words in prose - used for fic length classification. */
 export function wordCount(text: string): number {
   const trimmed = text.trim();

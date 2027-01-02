@@ -40,9 +40,6 @@ importers:
 
   apps/web:
     dependencies:
-      '@noble/hashes':
-        specifier: ^1.6.1
-        version: 1.8.0
       '@oslojs/crypto':
         specifier: ^1.0.1
         version: 1.0.1
@@ -143,9 +140,6 @@ importers:
       tailwindcss:
         specifier: ^4.0.0
         version: 4.3.2
-      tsx:
-        specifier: ^4.19.2
-        version: 4.23.0
       typescript:
         specifier: ^5.7.3
         version: 5.9.3
@@ -1229,10 +1223,6 @@ packages:
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [win32]
-
-  '@noble/hashes@1.8.0':
-    resolution: {integrity: sha512-jCs9ldd7NwzpgXDIf6P3+NrHh9/sD6CQdxHyjQI+h/6rDNo88ypBxxz45UDuZHz9r3tNz7N/VInSVoVdtXEI4A==}
-    engines: {node: ^14.21.3 || >=16}
 
   '@node-minify/core@10.5.0':
     resolution: {integrity: sha512-duptyliRQY+fXszqbm5CP+NauASUwkOlx/c4bwlT7tj5AQWhG9F26D3bfU/okKto9RDTGJy3cLwPvJC/j9lCkA==}
@@ -5432,8 +5422,6 @@ snapshots:
 
   '@next/swc-win32-x64-msvc@16.4.6':
     optional: true
-
-  '@noble/hashes@1.8.0': {}
 
   '@node-minify/core@10.5.0':
     dependencies:

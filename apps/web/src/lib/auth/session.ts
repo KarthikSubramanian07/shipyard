@@ -71,7 +71,3 @@ export async function validateSessionToken(
 export async function invalidateSession(db: DB, sessionId: string): Promise<void> {
   await db.delete(sessions).where(eq(sessions.id, sessionId));
 }
-
-export async function invalidateUserSessions(db: DB, userId: string): Promise<void> {
-  await db.delete(sessions).where(eq(sessions.userId, userId));
-}

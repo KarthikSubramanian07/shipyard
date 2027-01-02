@@ -124,10 +124,6 @@ export async function getUserLogForWork(
     .get();
 }
 
-export async function deleteLog(db: DB, userId: string, logId: string): Promise<void> {
-  await db.delete(logs).where(and(eq(logs.id, logId), eq(logs.userId, userId)));
-}
-
 const logWithAuthor = {
   log: logs,
   user: {
