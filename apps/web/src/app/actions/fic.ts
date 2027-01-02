@@ -62,14 +62,20 @@ export async function addChapterAction(
   redirect(`/fic/${ficSlug}`);
 }
 
+// Both toggles refresh the page: going Back to a cached copy would show the old state,
+// and the next click would undo what the reader meant to keep.
 export async function toggleKudosAction(ficId: string): Promise<{ kudosed: boolean }> {
   const user = await getCurrentUser();
   if (!user) return { kudosed: false };
-  return { kudosed: await toggleKudos(getDb(), user.id, ficId) };
+  const kudosed = await toggleKudos(getDb(), user.id, ficId);
+  revalidatePath("/fic/[slug]", "page");
+  return { kudosed };
 }
 
 export async function toggleSubscriptionAction(ficId: string): Promise<{ subscribed: boolean }> {
   const user = await getCurrentUser();
   if (!user) return { subscribed: false };
-  return { subscribed: await toggleSubscription(getDb(), user.id, ficId) };
+  const subscribed = await toggleSubscription(getDb(), user.id, ficId);
+  revalidatePath("/fic/[slug]", "page");
+  return { subscribed };
 }
