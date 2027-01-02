@@ -9,7 +9,7 @@ import type { MediaDetail } from "@/lib/media/types";
 import { getFollowingFeed } from "@/lib/services/feed";
 import { addChapter, createFic, getFicsForWork, toggleKudos } from "@/lib/services/fics";
 import { createList } from "@/lib/services/lists";
-import { getReviewsForWork, upsertLog } from "@/lib/services/logs";
+import { getReviewsForWork, getUserLogForWork, upsertLog } from "@/lib/services/logs";
 import { searchLists, searchUsers, searchWorks } from "@/lib/services/search";
 import { addComment, follow, getFlare, setFlare } from "@/lib/services/social";
 import { createUser, getProfileStats } from "@/lib/services/users";
@@ -81,6 +81,20 @@ describe("logs & aggregates", () => {
     const agg = await getWorkAggregate(db, work.id);
     expect(agg.ratingCount).toBe(1);
     expect(agg.averageStars).toBe(5);
+  });
+
+  it("keeps the watched date when an edit doesn't send one", async () => {
+    const work = await upsertWork(db, detail());
+    const user = await makeUser();
+    const ids = { userId: user.id, workId: work.id };
+    const loggedOn = async () => (await getUserLogForWork(db, user.id, work.id))!.loggedOn;
+
+    await upsertLog(db, { ...ids, loggedOn: new Date("2020-01-01") });
+    await upsertLog(db, { ...ids, reaction: "Still great" });
+    expect(await loggedOn()).toEqual(new Date("2020-01-01"));
+
+    await upsertLog(db, { ...ids, loggedOn: new Date("2021-02-03") });
+    expect(await loggedOn()).toEqual(new Date("2021-02-03"));
   });
 
   it("surfaces reviews with a body", async () => {
