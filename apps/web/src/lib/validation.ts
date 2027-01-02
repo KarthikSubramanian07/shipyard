@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { FIC_CANON, FIC_RATINGS, FIC_TYPES, STACK_BUCKETS, WORK_SOURCES } from "@/db/schema";
+import { FIC_CANON, FIC_RATINGS, FIC_TYPES, STACK_BUCKETS, WORK_SOURCES } from "@/db/enums";
 
 export const usernameSchema = z
   .string()

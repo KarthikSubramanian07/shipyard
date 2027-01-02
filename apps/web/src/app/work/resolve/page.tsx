@@ -1,7 +1,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { notFound, redirect } from "next/navigation";
 import { getDb } from "@/db";
-import { WORK_SOURCES, type WorkSource } from "@/db/schema";
+import { WORK_SOURCES, type WorkSource } from "@/db/enums";
 import { getMediaDetail, MediaError } from "@/lib/media";
 import { rateLimit } from "@/lib/rate-limit";
 import { clientIp } from "@/lib/request";

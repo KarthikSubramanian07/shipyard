@@ -3,7 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
 import { createFicAction } from "@/app/actions/fic";
-import { FIC_CANON, FIC_RATINGS, FIC_TYPES } from "@/db/schema";
+import { FIC_CANON, FIC_RATINGS, FIC_TYPES } from "@/db/enums";
 import { Button } from "@/components/ui/button";
 import { ficLength, wordCount } from "@/lib/utils";
 

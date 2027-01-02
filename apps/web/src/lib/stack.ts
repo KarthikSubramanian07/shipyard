@@ -4,7 +4,7 @@
  * derived (and mirrored to logs.rating for aggregates), surfaced as an S-F tier.
  */
 
-import { STACK_BUCKETS } from "@/db/schema";
+import { STACK_BUCKETS } from "@/db/enums";
 
 export const BUCKETS = STACK_BUCKETS;
 export type Bucket = (typeof BUCKETS)[number];
