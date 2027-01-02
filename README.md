@@ -78,7 +78,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full picture.
 ## Quick start
 
 ```bash
-# prerequisites: Node 20+, pnpm 9, (Rust + wasm32 target only if you touch the OG worker)
+# prerequisites: Node 22+, pnpm 9, (Rust + wasm32 target only if you touch the OG worker)
 pnpm install
 
 cd apps/web

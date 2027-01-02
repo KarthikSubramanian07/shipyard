@@ -52,7 +52,7 @@ cd workers/og
 rustup target add wasm32-unknown-unknown
 cargo install worker-build --version "^0.1"
 # worker 0.5 needs a matching wasm-bindgen CLI:
-cargo install -f wasm-bindgen-cli --version 0.2.126
+cargo install -f wasm-bindgen-cli --version 0.2.105
 npx wrangler@4 deploy
 ```
 
